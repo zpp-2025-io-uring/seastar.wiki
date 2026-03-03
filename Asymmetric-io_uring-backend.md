@@ -5,6 +5,15 @@
 - The `io_uring` API provides capabilities to offload operations to specific CPUs
 - By offloading I/O, shards can focus on computations
 
+### No "fast track" for networking
+
+Currently, in the existing backend implementations, there are two main paths for I/O requests:
+
+- **Networking I/O**: A heuristic speculation determines whether the operation is expected to complete in non-blocking mode. If so, the syscall is made immediately. If the operation would block, or if the speculation fails, the respective backend mechanism is used instead.
+- **Disk I/O**: Always uses the respective backend mechanism (poll then syscall for epoll/linux-aio backends, or SQE submission to io_uring for the io_uring backend).
+
+Following the principle of offloading work to dedicated CPUs, the asymmetric io_uring backend eliminates the speculative fast-track path for networking I/O. All I/O operations, both networking and disk, are consistently handled through the io_uring mechanism, ensuring that application cores remain focused on computation rather than I/O speculation and handling.
+
 ## io_uring
 
 io_uring is a Linux API for asynchronous I/O. It is designed around two cyclic buffers: the Submission Queue and the Completion Queue.
@@ -195,3 +204,7 @@ flowchart TD
   POLL1 --> |Poll| SQ2
   POLL1 --> |Poll| SQ3
 ```
+
+### Implementation
+
+The implementation uses the `--async-workers-cpuset` CLI parameter to specify the CPU set for async workers. The number of networking cores utilized is determined by `min(shards, |async_workers_cores|)`. io_uring instances are evenly distributed among the available worker cores using a simple round-robin algorithm, ensuring balanced workload distribution across the networking cores.
