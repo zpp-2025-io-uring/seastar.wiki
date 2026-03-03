@@ -208,3 +208,7 @@ flowchart TD
 ### Implementation
 
 The implementation uses the `--async-workers-cpuset` CLI parameter to specify the CPU set for async workers. The number of networking cores utilized is determined by `min(shards, |async_workers_cores|)`. io_uring instances are evenly distributed among the available worker cores using a simple round-robin algorithm, ensuring balanced workload distribution across the networking cores.
+
+### Additional improvements
+
+TODO: buffers
