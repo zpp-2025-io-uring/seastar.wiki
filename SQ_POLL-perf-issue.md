@@ -94,11 +94,16 @@ Networking I/O via rpc implementation performs here much worse (per shard)
 - networking was tested on the loopback interface.
 - run on: potwor2 machine, below you can find some of it's properties.
 
-
 ### vCPUs
 
 Benchmarks were also run, with `sq_thread_cpu` and workers' affinity pinned to vCPU, not real CPU. They can be found among other results.
 
-Full results:
+### Full results
 [nopoll-all.zip](https://github.com/user-attachments/files/25725801/nopoll-all.zip)
 [poll-all.zip](https://github.com/user-attachments/files/25725803/poll-all.zip)
+
+## Questions
+
+- is `sq_thread` somehow starving the workers?
+- maybe we're hitting maximum number of workers, especially the unbounded ones?
+  - https://blog.cloudflare.com/missing-manuals-io_uring-worker-pool/
