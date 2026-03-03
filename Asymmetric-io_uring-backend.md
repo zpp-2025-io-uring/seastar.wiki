@@ -5,7 +5,7 @@
 - The `io_uring` API provides capabilities to offload operations to specific CPUs
 - By offloading I/O, shards can focus on computations
 
-### No "fast track" for networking
+### No heuristics for networking
 
 Currently, in the existing backend implementations, there are two main paths for I/O requests:
 
