@@ -141,3 +141,58 @@ flowchart TD
   S2 --> |work with| uring2
   S3 --> |work with| uring3
 ```
+
+- we utilize SQ_POLL feature. Kernel spawns kernel thread that polls SQ for new submissions. The polling thread is shared among io_uring from the same group.
+
+```mermaid
+flowchart TD
+  subgraph NETWORKING_CORES["Networking cores"]
+    subgraph CORE0["Networking core 0"]
+            POLL0["io_uring SQ poll thread SP0"]
+            W0["io_uring Thread pool W0"]
+    end
+    subgraph CORE1["Networking core 1"]
+            POLL1["io_uring SQ poll thread SP1"]
+            W1["io_uring Thread pool W1"]
+    end
+  end
+
+  subgraph Group0
+    subgraph urings0
+        subgraph uring0["io_uring 0"]
+            SQ0["SQ"]
+            CQ0["CQ"]
+        end
+
+        subgraph uring1["io_uring 1"]
+            SQ1["SQ"]
+            CQ1["CQ"]
+        end
+    end
+  end
+
+  subgraph Group1
+    subgraph urings1
+        subgraph uring2["io_uring 2"]
+            SQ2["SQ"]
+            CQ2["CQ"]
+        end
+
+        subgraph uring3["io_uring 3"]
+            SQ3["SQ"]
+            CQ3["CQ"]
+        end
+    end
+  end
+
+
+  W0 --> |Work on| urings0
+
+  POLL0 --> |Poll| SQ0
+  POLL0 --> |Poll| SQ1
+
+  W1 --> |Work on| urings1
+
+  POLL1 --> |Poll| SQ2
+  POLL1 --> |Poll| SQ3
+```
