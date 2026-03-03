@@ -1,38 +1,37 @@
 ## Idea
 
-- move I/O handling from the shards
-- currently, some of the I/O operations are done during syscalls in the reactor loop
-- `io_uring` api offers capabilities to offload operations to the configured CPUs
-- offload shards, let them focus on the computations
+- Move I/O handling away from the shards
+- Currently, some I/O operations are performed during syscalls in the reactor loop
+- The `io_uring` API provides capabilities to offload operations to specific CPUs
+- By offloading I/O, shards can focus on computations
 
 ## io_uring
 
-io_uring is a Linux api for asynchronous IO. It is designed on two cyclic buffers, called Submission Queue and Completion Queue.
-Program can schedule by putting request for the operation onto submission queue, and reaping results posted by the kernel from the Completion Queue. The API offers many optimizations, including possibilities to decrease number of syscalls. See [io_uring(7) — Linux manual page](https://www.man7.org/linux/man-pages/man7/io_uring.7.html)
+io_uring is a Linux API for asynchronous I/O. It is designed around two cyclic buffers: the Submission Queue and the Completion Queue.
+Programs schedule operations by placing requests on the Submission Queue and reaping results posted by the kernel on the Completion Queue. The API offers many optimizations, including reducing the number of syscalls required. For more details, see [io_uring(7) — Linux manual page](https://www.man7.org/linux/man-pages/man7/io_uring.7.html).
 
 ## Application cores
 
-CPUs where Seastar apps are run. In the typical scenario, each shard is pinned to one of the application cores. Also, in such scenario there's an obvious correlation: shard ~ core.
+Application cores are the CPUs where Seastar applications run. Typically, each shard is pinned to a single application core, establishing a one-to-one mapping between shards and cores.
 
 ## Networking cores
 
-On large machine (with huge number of CPUs) some of the vCPUs aren't used as application cores. Mainly due to not enough NIC queues. Let's assume that it's about 1/8 of the total number of CPUs + vCPUs.
+On large machines with many CPUs, some vCPUs cannot be used as application cores due to insufficient NIC queues. We assume that approximately 1/8 of the total CPUs and vCPUs fall into this category.
 
 ## Asymmetric io_uring
 
-The new backend aims to use the networking cores and use them to do IO operations. The io_uring instances would be configured in such way, that the kernel does all operations only on the networking cores, leaving application cores for app logic, not IO.
+The new backend leverages networking cores to perform I/O operations. The io_uring instances are configured so that the kernel performs all I/O operations exclusively on networking cores, leaving application cores free for application logic.
 
 ### How
 
-- io_uring offers possibility to specify where kernel spawns and runs workers, which are responsible for performing the operations. See [/io_uring_register_iowq_aff](https://man7.org/linux/man-pages/man3/io_uring_register_iowq_aff.3.html).
-  - we will associate a single networking core with a single set of (`sq_poll_thread`, `workers affinity`)
-- as the ratio networking : application cores is 1 : 7, multiple io_uring instances would have to "share" the CPUs were workers are run. However, io_uring offers the option to unify worker thread pool for multiple io_uring instances: [IORING_SETUP_ATTACH_WQ](https://man7.org/linux/man-pages/man2/io_uring_setup.2.html). This way we prevent time stealing between the workers from different thread pools, as there is one per CPU.
+- io_uring provides the ability to specify where the kernel spawns and runs workers that perform I/O operations. See [io_uring_register_iowq_aff](https://man7.org/linux/man-pages/man3/io_uring_register_iowq_aff.3.html).
+  - We associate each networking core with a unique set of (`sq_poll_thread`, `workers affinity`)
+- Since the networking-to-application core ratio is 1:7, multiple io_uring instances must share the CPUs where workers run. However, io_uring provides the option to unify worker thread pools across multiple io_uring instances using [IORING_SETUP_ATTACH_WQ](https://man7.org/linux/man-pages/man2/io_uring_setup.2.html). This prevents contention between workers from different thread pools by maintaining a single unified pool per CPU.
 
 ### Overview
 
-- each shard has their own instance of io_uring
-  - they have access only to it, communicate directly
-
+- Each shard has its own io_uring instance
+  - Shards have exclusive access to their instance and communicate with it directly
 ```mermaid
 flowchart TD
     subgraph urings
@@ -81,9 +80,9 @@ flowchart TD
   CQ3 --> |CQE reaped by the shard| S3
 ```
 
-- networking cores with workers running on them: min(shards, |networking_cores|)
-- each (of the utilized) networking cores has exacly one thread pool pinned to it
-- io_urings are grouped and evenly distributed between the networking cores. Each io_uring within the group are attached to each other. They share both, worker thread pool and the polling thread.
+- Number of networking cores with workers running: min(shards, |networking_cores|)
+- Each utilized networking core has exactly one thread pool pinned to it
+- io_uring instances are grouped and evenly distributed across networking cores. All io_uring instances within a group are attached to each other, sharing both the worker thread pool and the polling thread.
 
 ```mermaid
 flowchart TD
@@ -142,7 +141,7 @@ flowchart TD
   S3 --> |work with| uring3
 ```
 
-- we utilize SQ_POLL feature. Kernel spawns kernel thread that polls SQ for new submissions. The polling thread is shared among io_uring from the same group.
+- We utilize the SQ_POLL feature, which causes the kernel to spawn a thread that polls the Submission Queue for new submissions. This polling thread is shared among all io_uring instances within the same group. See [IORING_SETUP_SQPOLL](https://man7.org/linux/man-pages/man2/io_uring_setup.2.html)
 
 ```mermaid
 flowchart TD
