@@ -18,6 +18,14 @@ By using `SQ_POLL`, we anticipated improvements in both latency and throughput. 
 
 However, worker threads are lightweight in terms of CPU consumption, and in practice, they are expected to be invoked infrequently. The assumption was that the `SQ_POLL` thread would immediately handle SQEs as they arrive, providing low-latency processing—though in reality.
 
+## Code
+
+You can find the current version of the code probably [here](https://github.com/pixelkubek/seastar/tree/feat/introduce-asymmetric-iouring-backend). Please note that this is an ongoing project, thus, some of the info from here might be outdated.
+
+## Solution overview
+
+
+
 ## Performance
 
 In our Benchmarks we've find out that with the increasing ratio of `io_uring` per CPU, the worse this design behaves.
