@@ -35,7 +35,7 @@ The new backend aims to use the networking cores and use them to do IO operation
 
 ```mermaid
 flowchart TD
-    subgraph urings0
+    subgraph urings
         subgraph uring0["io_uring 0"]
             SQ0["SQ"]
             CQ0["CQ"]
@@ -64,21 +64,21 @@ flowchart TD
         S3["Shard3"]
     end
 
-  S0 --> |submit| SQ0
-  SQ0 --> |result| CQ0
-  CQ0 --> |reap| S0
+  S0 --> |SQE submitted| SQ0
+  SQ0 --> |some result available, CQE posted| CQ0
+  CQ0 --> |CQE reaped by the shard| S0
 
-  S1 --> |submit| SQ1
-  SQ1 --> |result| CQ1
-  CQ1 --> |reap| S1
+  S1 --> |SQE submitted| SQ1
+  SQ1 --> |some result available, CQE posted| CQ1
+  CQ1 --> |CQE reaped by the shard| S1
 
-  S2 --> |submit| SQ2
-  SQ2 --> |result| CQ2
-  CQ2 --> |reap| S2
+  S2 --> |SQE submitted| SQ2
+  SQ2 --> |some result available, CQE posted| CQ2
+  CQ2 --> |CQE reaped by the shard| S2
 
-  S3 --> |submit| SQ3
-  SQ3 --> |result| CQ3
-  CQ3 --> |reap| S3
+  S3 --> |SQE submitted| SQ3
+  SQ3 --> |some result available, CQE posted| CQ3
+  CQ3 --> |CQE reaped by the shard| S3
 ```
 
 - networking cores with workers running on them: min(shards, |networking_cores|)
