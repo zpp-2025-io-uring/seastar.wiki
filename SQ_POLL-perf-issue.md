@@ -37,11 +37,11 @@ In this scenario, asymmetric `io_uring` backend is on pair with other implementa
 
 ##### io_tester overwrite 128KB parallelism 20
 
-<img width="700" height="300" alt="image" src="https://github.com/user-attachments/assets/fa1f2f03-eaf8-4f40-9ba3-aeae01350e31" />
+<img width="700" height="500" alt="image" src="https://github.com/user-attachments/assets/fa1f2f03-eaf8-4f40-9ba3-aeae01350e31" />
 
 ##### rpc_tester rpc_streaming unidirectional 128kB parallelism 1
 
-<img width="700" height="300" alt="image" src="https://github.com/user-attachments/assets/ce2637d0-15a8-4f52-9a83-ca5b62427e15" />
+<img width="700" height="500" alt="image" src="https://github.com/user-attachments/assets/ce2637d0-15a8-4f52-9a83-ca5b62427e15" />
 
 #### 7 shards, 1 worker CPU
 
@@ -49,17 +49,13 @@ In this scenario, asymmetric `io_uring` backend is on pair with other implementa
 
 Disk I/O still seems to perform really well here
 
-<img width="700" height="300" alt="image" src="https://github.com/user-attachments/assets/d0e5acc1-8b8f-46d9-935c-d0cfb5af71eb" />
+<img width="700" height="500" alt="image" src="https://github.com/user-attachments/assets/d0e5acc1-8b8f-46d9-935c-d0cfb5af71eb" />
 
 ##### rpc_tester rpc_streaming unidirectional 128kB parallelism 1
 
 Networking I/O via rpc implementation performs here much worse (per shard)
 
-<img width="700" height="300" alt="image" src="https://github.com/user-attachments/assets/315fe356-7b58-48ed-b8aa-79738a87b2ce" />
-
-### Without SQ_POLL:
-
-Running without SQ_POLL seems to fix the issue. However, it is not obvious why it has such massive negative impact on the networking performance.
+<img width="700" height="500" alt="image" src="https://github.com/user-attachments/assets/315fe356-7b58-48ed-b8aa-79738a87b2ce" />
 
 ### Comparison
 
